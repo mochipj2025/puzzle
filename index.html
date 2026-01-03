@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Hex-Circuit: High Score Edition</title>
+    <title>Hex-Circuit: Phase Evolution (Fixed)</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
 
@@ -26,8 +26,7 @@
             user-select: none;
             touch-action: none;
             -webkit-tap-highlight-color: transparent;
-            height: 100dvh;
-            width: 100vw;
+            height: 100dvh; width: 100vw;
         }
 
         canvas { display: block; width: 100%; height: 100%; }
@@ -38,245 +37,203 @@
             display: flex; flex-direction: column; justify-content: space-between;
         }
 
-        /* --- ヘッダー (スコア強調) --- */
+        /* --- Header --- */
         header {
             padding: calc(var(--safe-top) + 10px) var(--safe-right) 10px var(--safe-left);
-            background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
             display: flex; justify-content: space-between; align-items: flex-start;
         }
-
-        .level-badge { font-size: 10px; color: #666; letter-spacing: 1px; margin-bottom: 2px; }
+        .stat-group { display: flex; flex-direction: column; }
+        .label { font-size: 10px; color: #666; letter-spacing: 1px; margin-bottom: 2px; }
+        .val-lg { font-size: 20px; color: var(--neon-primary); font-weight: 700; text-shadow: 0 0 10px rgba(0,243,255,0.4); }
+        .val-xl { font-size: 24px; color: var(--neon-gold); font-weight: 900; text-shadow: 0 0 15px rgba(255,215,0,0.5); }
         
-        .level-val {
-            font-size: 20px; color: var(--neon-primary); font-weight: 700;
-            text-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+        .phase-badge {
+            margin-top: 5px; font-size: 10px; padding: 2px 6px; border: 1px solid #444; color: #888; border-radius: 4px;
+            text-align: center; width: fit-content;
         }
+        .phase-badge.p1 { border-color: #fff; color: #fff; }
+        .phase-badge.p2 { border-color: #0ff; color: #0ff; }
+        .phase-badge.p3 { border-color: #0f0; color: #0f0; }
+        .phase-badge.p4 { border-color: #fa0; color: #fa0; }
+        .phase-badge.p5 { border-color: #f0f; color: #f0f; box-shadow: 0 0 8px #f0f; }
 
-        .score-box { text-align: right; }
-        
-        /* 巨大化したスコア表示 */
-        .score-val {
-            font-size: 36px; /* 以前より大幅アップ */
-            color: var(--neon-gold);
-            font-weight: 900;
-            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
-            line-height: 0.9;
-        }
-
-        /* --- フッター --- */
+        /* --- Footer --- */
         footer {
             padding: 10px var(--safe-right) calc(var(--safe-bottom) + 15px) var(--safe-left);
-            background: linear-gradient(to top, rgba(0,0,0,0.95), transparent);
             display: flex; justify-content: center; gap: 8px; pointer-events: auto;
         }
-
         .audio-btn {
-            background: rgba(0, 30, 40, 0.6);
-            border: 1px solid rgba(0, 243, 255, 0.2);
-            color: var(--neon-primary);
-            padding: 10px 18px; font-size: 11px; font-family: inherit;
-            border-radius: 6px; cursor: pointer; transition: all 0.2s;
-            backdrop-filter: blur(4px);
+            background: rgba(0, 30, 40, 0.6); border: 1px solid rgba(0, 243, 255, 0.2);
+            color: var(--neon-primary); padding: 10px 18px; font-size: 11px; font-family: inherit;
+            border-radius: 6px; cursor: pointer; backdrop-filter: blur(4px);
         }
-        .audio-btn.active {
-            background: var(--neon-primary); color: #000; font-weight: bold;
-            box-shadow: 0 0 10px var(--neon-primary);
-        }
+        .audio-btn.active { background: var(--neon-primary); color: #000; font-weight: bold; }
 
-        /* --- オーバーレイ --- */
+        /* --- Overlay (修正箇所) --- */
         #overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(3, 5, 8, 0.92);
-            backdrop-filter: blur(12px);
+            background: rgba(3, 5, 8, 0.9); backdrop-filter: blur(10px);
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            opacity: 1; pointer-events: auto; transition: opacity 0.4s; z-index: 20;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s; z-index: 20;
         }
-        #overlay.hidden { opacity: 0; pointer-events: none; }
+        /* visibleクラスがある時だけ表示 */
+        #overlay.visible { opacity: 1; pointer-events: auto; }
 
-        h2 {
-            font-size: clamp(1.8rem, 6vw, 3rem);
-            color: #fff; margin: 0 0 20px 0; letter-spacing: 2px;
-            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
-        }
-
-        .stats-detail {
-            font-size: 14px; color: #aaa; text-align: center; line-height: 1.6; margin-bottom: 30px;
-        }
+        h2 { font-size: clamp(2rem, 8vw, 4rem); color: #fff; margin: 0 0 10px 0; text-shadow: 0 0 30px var(--neon-primary); }
+        .phase-title { font-size: 16px; color: var(--neon-primary); letter-spacing: 4px; margin-bottom: 30px; text-transform: uppercase; }
         
-        /* 特大スコア表示用クラス */
-        .mega-score-label {
-            font-size: 12px; color: #888; letter-spacing: 2px; margin-top: 15px; margin-bottom: 5px;
-        }
-        .mega-score {
-            font-size: 64px; /* 超巨大 */
-            font-weight: 900;
-            color: var(--neon-gold);
-            text-shadow: 0 0 30px rgba(255, 215, 0, 0.8), 0 0 10px rgba(255, 255, 255, 0.5);
-            line-height: 1.0;
-            display: block;
-            margin-bottom: 20px;
-        }
+        .score-row { display: flex; justify-content: space-between; width: 200px; margin-bottom: 8px; font-size: 14px; color: #aaa; }
+        .score-val-sm { color: #fff; font-weight: bold; }
+        .bonus-text { color: #0f0; }
+
+        .total-score-label { margin-top: 20px; font-size: 12px; color: #888; letter-spacing: 2px; }
+        .total-score { font-size: 42px; font-weight: 900; color: var(--neon-gold); text-shadow: 0 0 20px rgba(255,215,0,0.5); margin-bottom: 30px; }
 
         #action-btn {
-            background: transparent;
-            border: 2px solid var(--neon-primary);
-            color: var(--neon-primary);
-            padding: 18px 50px; font-size: 18px; font-family: inherit; font-weight: bold; letter-spacing: 3px;
-            cursor: pointer; transition: all 0.2s; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
-            border-radius: 4px;
+            background: transparent; border: 2px solid var(--neon-primary); color: var(--neon-primary);
+            padding: 16px 48px; font-size: 18px; font-family: inherit; font-weight: bold; letter-spacing: 3px;
+            cursor: pointer; transition: all 0.2s; border-radius: 4px; box-shadow: 0 0 20px rgba(0,243,255,0.2);
         }
-        #action-btn:hover {
-            background: var(--neon-primary); color: #000; box-shadow: 0 0 40px var(--neon-primary);
+        #action-btn:hover { background: var(--neon-primary); color: #000; box-shadow: 0 0 40px var(--neon-primary); }
+
+        /* Level Up FX */
+        #fx-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .burst-text {
+            font-size: 15vw; font-weight: 900; color: #fff; opacity: 0;
+            text-shadow: 0 0 50px #fff; transform: scale(0.5);
+        }
+        .burst-text.animate { animation: textBurst 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes textBurst {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0; transform: scale(1.5); filter: blur(10px); }
         }
 
-        @media (orientation: landscape) and (max-height: 500px) {
-            header { padding-bottom: 5px; } footer { padding-top: 5px; }
-            .mega-score { font-size: 40px; }
-        }
     </style>
 </head>
 <body>
 
 <div id="ui-layer">
     <header>
-        <div>
-            <div class="level-badge">LEVEL</div>
-            <div class="level-val" id="level-disp">1</div>
+        <div class="stat-group">
+            <div class="label">LEVEL</div>
+            <div class="val-lg" id="disp-level">1</div>
+            <div class="phase-badge p1" id="disp-phase">PHASE 1: INITIATE</div>
         </div>
-        <div class="score-box">
-            <div class="level-badge">TOTAL SCORE</div>
-            <div class="score-val" id="score-disp">0</div>
+        <div class="stat-group" style="text-align:right;">
+            <div class="label">SCORE</div>
+            <div class="val-xl" id="disp-score">0</div>
         </div>
     </header>
 
+    <div id="fx-layer"><div class="burst-text" id="fx-text">LEVEL UP</div></div>
+
     <footer>
-        <button class="audio-btn active" onclick="audioSys.setTrack(0, this)">MUTE</button>
-        <button class="audio-btn" onclick="audioSys.setTrack(1, this)">ETHER</button>
-        <button class="audio-btn" onclick="audioSys.setTrack(2, this)">PULSE</button>
-        <button class="audio-btn" onclick="audioSys.setTrack(3, this)">DATA</button>
+        <button class="audio-btn active" onclick="audio.setTrack(0, this)">MUTE</button>
+        <button class="audio-btn" onclick="audio.setTrack(1, this)">BGM 1</button>
+        <button class="audio-btn" onclick="audio.setTrack(2, this)">BGM 2</button>
     </footer>
 </div>
 
-<div id="overlay">
-    <h2 id="msg-title">HEX-CIRCUIT</h2>
-    <div class="stats-detail" id="stats-content">
-        INITIALIZING SYSTEM...<br>
-        TAP TO START
+<!-- 初期状態で visible クラスをつけておく -->
+<div id="overlay" class="visible">
+    <h2 id="msg-main">HEX-CIRCUIT</h2>
+    <div class="phase-title" id="msg-sub">SYSTEM READY</div>
+    
+    <div id="result-stats" style="display:none;">
+        <div class="score-row"><span>TIME BONUS</span> <span class="score-val-sm bonus-text" id="res-time">+0</span></div>
+        <div class="score-row"><span>MOVES BONUS</span> <span class="score-val-sm bonus-text" id="res-moves">+0</span></div>
+        <div class="total-score-label">TOTAL SCORE</div>
+        <div class="total-score" id="res-total">0</div>
     </div>
-    <button id="action-btn">START SYSTEM</button>
+
+    <button id="action-btn">START</button>
 </div>
 
 <canvas id="canvas"></canvas>
 
 <script>
     /**
-     * HEX-CIRCUIT: BIG SCORE EDITION
+     * HEX-CIRCUIT: PHASE EVOLUTION (FIXED)
      */
 
-    // --- Audio Engine ---
-    class AudioEngine {
-        constructor() {
-            this.ctx = null;
-            this.gainNode = null;
-            this.bgmInterval = null;
-            this.isInitialized = false;
-            this.scales = {
-                ether: [196.00, 220.00, 261.63, 293.66, 329.63, 392.00], 
-                pulse: [55.00, 65.41, 73.42, 82.41, 98.00], 
-                data: [440, 523.25, 587.33, 659.25, 783.99, 880]
-            };
+    const Difficulty = {
+        getPhaseConfig: (lvl) => {
+            if (lvl <= 2) return { phase: 1, name: "INITIATE", radius: 2, loop: 0.0, branch: 0.8, color: "p1" };
+            if (lvl <= 5) return { phase: 2, name: "STABLE",   radius: 2, loop: 0.15, branch: 0.7, color: "p2" };
+            if (lvl <= 9) return { phase: 3, name: "COMPLEX",  radius: 3, loop: 0.25, branch: 0.6, color: "p3" };
+            if (lvl <= 14) return { phase: 4, name: "CHAOS",    radius: 3, loop: 0.40, branch: 0.5, color: "p4" };
+            return { phase: 5, name: "OVERLOAD", radius: 4, loop: 0.50, branch: 0.4, color: "p5" };
         }
+    };
+
+    class AudioSys {
+        constructor() { this.ctx=null; this.gn=null; this.timer=null; }
         init() {
-            if (this.isInitialized) return;
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            this.ctx = new AudioContext();
-            this.gainNode = this.ctx.createGain();
-            this.gainNode.gain.value = 0.25;
-            this.gainNode.connect(this.ctx.destination);
-            this.isInitialized = true;
+            if(this.ctx) return;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AC(); this.gn = this.ctx.createGain();
+            this.gn.gain.value=0.2; this.gn.connect(this.ctx.destination);
         }
-        playTone(freq, dur, type='sine', vol=0.1) {
-            if (!this.ctx) return;
-            const osc = this.ctx.createOscillator();
-            const gn = this.ctx.createGain();
-            osc.type = type;
-            osc.frequency.value = freq;
-            gn.gain.setValueAtTime(0, this.ctx.currentTime);
-            gn.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 0.02);
-            gn.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
-            osc.connect(gn);
-            gn.connect(this.gainNode);
-            osc.start();
-            osc.stop(this.ctx.currentTime + dur);
+        play(freq, type='sine', dur=0.1, vol=0.2) {
+            if(!this.ctx) return;
+            const o=this.ctx.createOscillator(); const g=this.ctx.createGain();
+            o.type=type; o.frequency.value=freq;
+            g.gain.setValueAtTime(vol, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime+dur);
+            o.connect(g); g.connect(this.gn); o.start(); o.stop(this.ctx.currentTime+dur);
         }
         setTrack(id, btn) {
-            this.init();
-            if(this.ctx.state === 'suspended') this.ctx.resume();
-            if (this.bgmInterval) clearInterval(this.bgmInterval);
-            document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('active'));
+            this.init(); if(this.ctx.state==='suspended') this.ctx.resume();
+            if(this.timer) clearInterval(this.timer);
+            document.querySelectorAll('.audio-btn').forEach(b=>b.classList.remove('active'));
             if(btn) btn.classList.add('active');
-            if (id === 0) return;
-
-            let tick = 0;
-            const tempo = id === 3 ? 120 : 250;
-            this.bgmInterval = setInterval(() => {
-                if(id === 1) { 
-                    if(Math.random()<0.3) {
-                        const n = this.scales.ether[Math.floor(Math.random()*this.scales.ether.length)];
-                        this.playTone(n, 2.0, 'sine', 0.15);
-                        if(Math.random()<0.5) this.playTone(n*1.5, 2.5, 'sine', 0.05);
-                    }
-                } else if(id === 2) { 
-                    const n = this.scales.pulse[tick % this.scales.pulse.length];
-                    if(tick%4===0) this.playTone(n, 0.4, 'triangle', 0.2);
-                    if(tick%2!==0) this.playTone(4000, 0.03, 'square', 0.015);
-                } else { 
-                    const n = this.scales.data[tick % this.scales.data.length];
-                    this.playTone(n, 0.15, 'sawtooth', 0.08);
-                    if(Math.random()<0.2) this.playTone(n*2, 0.1, 'square', 0.05);
+            if(id===0) return;
+            let t=0;
+            this.timer = setInterval(()=>{
+                if(id===1 && Math.random()<0.3) this.play(200+Math.random()*400, 'sine', 1.5, 0.1);
+                if(id===2) {
+                    if(t%4===0) this.play(60, 'triangle', 0.3, 0.3);
+                    if(t%2!==0) this.play(3000, 'square', 0.05, 0.03);
                 }
-                tick++;
-            }, tempo);
+                t++;
+            }, 250);
         }
-        sfxRotate() { if(this.ctx) this.playTone(800 + Math.random()*200, 0.05, 'triangle', 0.1); }
-        sfxWin() { if(this.ctx) [0,1,2,3].forEach(i => setTimeout(() => this.playTone(440 + i*110, 0.4, 'sine', 0.2), i*80)); }
+        sfxRotate() { this.play(800, 'triangle', 0.05, 0.1); }
+        sfxWin() { [0,1,2].forEach(i=>setTimeout(()=>this.play(440+i*110, 'sine', 0.4, 0.2), i*100)); }
     }
-    const audioSys = new AudioEngine();
+    const audio = new AudioSys();
 
-    // --- Game Engine ---
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-    const uiLevel = document.getElementById('level-disp');
-    const uiScore = document.getElementById('score-disp');
+    const uiLvl = document.getElementById('disp-level');
+    const uiScore = document.getElementById('disp-score');
+    const uiPhase = document.getElementById('disp-phase');
     const overlay = document.getElementById('overlay');
-    const msgTitle = document.getElementById('msg-title');
-    const statsContent = document.getElementById('stats-content');
-    const actionBtn = document.getElementById('action-btn');
+    const btnAction = document.getElementById('action-btn');
+    const fxText = document.getElementById('fx-text');
 
-    let width, height, dpr = 1;
-    let level = 1;
-    let score = 0;
-    let moves = 0;
-    let startTime = 0;
-    let isComplete = false;
-    let isGameRunning = false;
-    let HEX_SIZE = 40;
-    let GRID_RADIUS = 2;
+    let width, height, dpr;
+    let level=1, score=0, moves=0, startTime=0;
+    let isRunning=false, isComplete=false;
+    
+    let HEX_SIZE=40, RADIUS=2;
     const SQRT3 = Math.sqrt(3);
-    const DIRS = [
-        {q: +1, r: 0}, {q: 0, r: +1}, {q: -1, r: +1},
-        {q: -1, r: 0}, {q: 0, r: -1}, {q: +1, r: -1}
-    ];
-    let hexes = [];
-    let particles = [];
+    const DIRS = [{q:1,r:0},{q:0,r:1},{q:-1,r:1},{q:-1,r:0},{q:0,r:-1},{q:1,r:-1}];
+    
+    let hexes = [], particles = [], shockwaves = [];
 
-    class HexTile {
-        constructor(q, r) {
-            this.q = q; this.r = r;
-            this.pipes = [0,0,0,0,0,0];
-            this.rotation = 0; this.animRot = 0;
-            this.lit = false; this.isSource = false;
-            this.locked = false; this.genVisited = false;
+    class Hex {
+        constructor(q,r) {
+            this.q=q; this.r=r;
+            this.pipes=[0,0,0,0,0,0];
+            this.rot=0; this.animRot=0;
+            this.lit=false; this.src=false; this.locked=false; this.vis=false;
+            this.scale=0; this.delay=Math.sqrt(q*q+r*r)*100;
             this.calcPos();
         }
         calcPos() {
@@ -284,211 +241,250 @@
             this.y = HEX_SIZE * SQRT3 * (this.r + this.q/2);
         }
         rotate() {
-            if (isComplete || this.locked) return;
-            this.rotation = (this.rotation + 1) % 6;
-            moves++;
-            audioSys.sfxRotate();
-            checkCircuit();
+            if(isComplete||this.locked) return;
+            this.rot=(this.rot+1)%6; moves++; audio.sfxRotate(); check();
         }
         update() {
-            let target = this.rotation * (Math.PI / 3);
-            let diff = target - this.animRot;
-            while (diff < -Math.PI) diff += Math.PI*2;
-            while (diff > Math.PI) diff -= Math.PI*2;
-            this.animRot += diff * 0.2;
+            if(this.delay>0) this.delay -= 16;
+            else this.scale += (1 - this.scale) * 0.2;
+
+            let tgt = this.rot * (Math.PI/3);
+            let d = tgt - this.animRot;
+            while(d < -Math.PI) d += Math.PI*2; while(d > Math.PI) d -= Math.PI*2;
+            this.animRot += d * 0.3;
         }
         draw(ctx, ox, oy) {
-            const cx = this.x + ox; const cy = this.y + oy;
-            ctx.save(); ctx.translate(cx, cy); ctx.rotate(this.animRot);
+            if(this.scale<0.01) return;
+            ctx.save();
+            ctx.translate(this.x+ox, this.y+oy);
+            ctx.scale(this.scale, this.scale);
+            ctx.rotate(this.animRot);
+
             ctx.beginPath();
-            for (let i = 0; i < 6; i++) {
-                const angle = (60 * i) * Math.PI / 180;
-                const r = HEX_SIZE - 2;
-                ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+            for(let i=0; i<6; i++) {
+                const a = (60*i)*Math.PI/180;
+                ctx.lineTo(Math.cos(a)*(HEX_SIZE-2), Math.sin(a)*(HEX_SIZE-2));
             }
             ctx.closePath();
             ctx.fillStyle = this.lit ? '#003344' : '#0a0a0f'; ctx.fill();
             ctx.strokeStyle = this.lit ? '#00ffff' : '#333';
             ctx.lineWidth = this.lit ? 2 : 1;
-            if(this.lit) { ctx.shadowColor = '#00ffff'; ctx.shadowBlur = 10; }
-            ctx.stroke(); ctx.shadowBlur = 0;
+            if(this.lit){ ctx.shadowColor='#0ff'; ctx.shadowBlur=15; }
+            ctx.stroke(); ctx.shadowBlur=0;
 
-            const pipeW = this.lit ? HEX_SIZE*0.15 : HEX_SIZE*0.1;
-            for (let i = 0; i < 6; i++) {
-                if (this.pipes[i]) {
-                    const angle = (30 + 60 * i) * Math.PI / 180;
-                    const len = HEX_SIZE - 6;
-                    ctx.beginPath(); ctx.moveTo(0, 0); 
-                    ctx.lineTo(Math.cos(angle)*len, Math.sin(angle)*len);
-                    ctx.lineCap = 'round';
-                    ctx.strokeStyle = this.lit ? '#fff' : '#444'; 
-                    ctx.lineWidth = pipeW;
-                    ctx.stroke();
-                    ctx.beginPath();
-                    ctx.arc(Math.cos(angle)*len, Math.sin(angle)*len, HEX_SIZE*0.12, 0, Math.PI*2);
-                    ctx.fillStyle = this.lit ? '#00ffff' : '#555'; ctx.fill();
+            const pw = this.lit ? HEX_SIZE*0.16 : HEX_SIZE*0.1;
+            for(let i=0; i<6; i++) {
+                if(this.pipes[i]) {
+                    const a = (30+60*i)*Math.PI/180;
+                    const len = HEX_SIZE-6;
+                    ctx.beginPath(); ctx.moveTo(0,0);
+                    ctx.lineTo(Math.cos(a)*len, Math.sin(a)*len);
+                    ctx.lineCap='round';
+                    ctx.strokeStyle = this.lit ? '#fff' : '#444';
+                    ctx.lineWidth = pw; ctx.stroke();
+                    ctx.beginPath(); ctx.arc(Math.cos(a)*len, Math.sin(a)*len, HEX_SIZE*0.12, 0, Math.PI*2);
+                    ctx.fillStyle = this.lit ? '#0ff' : '#555'; ctx.fill();
                 }
             }
             ctx.beginPath();
-            if (this.isSource) {
-                ctx.fillStyle = '#ff0055'; ctx.arc(0, 0, HEX_SIZE*0.25, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = '#fff'; ctx.font = `bold ${HEX_SIZE*0.3}px Arial`;
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚡', 0, HEX_SIZE*0.05);
+            if(this.src) {
+                ctx.fillStyle='#f05'; ctx.arc(0,0,HEX_SIZE*0.25,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle='#fff'; ctx.font=`bold ${HEX_SIZE*0.3}px Arial`; 
+                ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('⚡',0,HEX_SIZE*0.05);
             } else {
-                ctx.fillStyle = this.lit ? '#00ffff' : '#222'; ctx.arc(0, 0, HEX_SIZE*0.1, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle=this.lit?'#0ff':'#222'; ctx.arc(0,0,HEX_SIZE*0.12,0,Math.PI*2); ctx.fill();
             }
             ctx.restore();
         }
         hasPipe(dir) {
-            let idx = (dir - this.rotation) % 6;
-            if (idx < 0) idx += 6;
-            return this.pipes[idx];
+            let idx = (dir - this.rot)%6; if(idx<0) idx+=6; return this.pipes[idx];
         }
     }
 
-    function getHex(q, r) { return hexes.find(h => h.q === q && h.r === r); }
+    function getHex(q,r) { return hexes.find(h=>h.q===q && h.r===r); }
 
-    function generateLevel() {
-        hexes = []; particles = []; isComplete = false;
-        overlay.classList.add('hidden');
-        moves = 0; startTime = Date.now();
-        isGameRunning = true;
-        GRID_RADIUS = level <= 2 ? 2 : (level <= 5 ? 3 : 4);
-        for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
-            const r1 = Math.max(-GRID_RADIUS, -q - GRID_RADIUS);
-            const r2 = Math.min(GRID_RADIUS, -q + GRID_RADIUS);
-            for (let r = r1; r <= r2; r++) hexes.push(new HexTile(q, r));
+    function genLevel() {
+        hexes=[]; particles=[]; shockwaves=[];
+        isComplete=false; isRunning=true; moves=0; startTime=Date.now();
+        overlay.classList.remove('visible'); // ここで消す！
+        fxText.classList.remove('animate');
+
+        const conf = Difficulty.getPhaseConfig(level);
+        RADIUS = conf.radius;
+        
+        uiPhase.innerText = `PHASE ${conf.phase}: ${conf.name}`;
+        uiPhase.className = `phase-badge ${conf.color}`;
+
+        for(let q=-RADIUS; q<=RADIUS; q++){
+            const r1 = Math.max(-RADIUS, -q-RADIUS);
+            const r2 = Math.min(RADIUS, -q+RADIUS);
+            for(let r=r1; r<=r2; r++) hexes.push(new Hex(q,r));
         }
         resize(true);
-        let start = getHex(0, 0); start.isSource = true; start.genVisited = true;
-        let stack = [start];
-        while (stack.length > 0) {
-            let curr = stack[stack.length - 1];
-            let neighbors = [];
-            DIRS.forEach((d, i) => {
-                let n = getHex(curr.q + d.q, curr.r + d.r);
-                if (n && !n.genVisited) neighbors.push({ t: n, dir: i });
+
+        let start=getHex(0,0); start.src=true; start.vis=true;
+        let stack=[start];
+        while(stack.length>0){
+            let c = stack[stack.length-1];
+            let ns=[];
+            DIRS.forEach((d,i)=>{
+                let n=getHex(c.q+d.q, c.r+d.r);
+                if(n && !n.vis) ns.push({t:n, d:i});
             });
-            if (neighbors.length > 0) {
-                let next = neighbors[Math.floor(Math.random() * neighbors.length)];
-                curr.pipes[next.dir] = true;
-                next.t.pipes[(next.dir + 3) % 6] = true;
-                next.t.genVisited = true;
-                stack.push(next.t);
-            } else { stack.pop(); }
+            if(ns.length>0){
+                let next = ns[Math.floor(Math.random()*ns.length)];
+                c.pipes[next.d]=1; next.t.pipes[(next.d+3)%6]=1;
+                next.t.vis=true; stack.push(next.t);
+            } else stack.pop();
         }
-        const loopRate = Math.min(0.35, 0.1 + level * 0.04);
-        hexes.forEach(h => {
-            if (!h.isSource && Math.random() < loopRate) {
-                let dir = Math.floor(Math.random() * 6);
-                let d = DIRS[dir];
-                let n = getHex(h.q + d.q, h.r + d.r);
-                if (n) { h.pipes[dir] = true; n.pipes[(dir + 3) % 6] = true; }
+
+        hexes.forEach(h=>{
+            if(!h.src && Math.random() < conf.loop){
+                let d = Math.floor(Math.random()*6);
+                let n = getHex(h.q+DIRS[d].q, h.r+DIRS[d].r);
+                if(n){ h.pipes[d]=1; n.pipes[(d+3)%6]=1; }
             }
         });
-        hexes.forEach(h => {
-            if (h.isSource) h.locked = true;
-            else if (h.pipes.some(p => p)) {
-                h.rotation = Math.floor(Math.random() * 6);
-                h.animRot = h.rotation * (Math.PI / 3);
+
+        hexes.forEach(h=>{
+            if(h.src) h.locked=true;
+            else if(h.pipes.some(p=>p)){
+                h.rot=Math.floor(Math.random()*6);
+                h.animRot = h.rot * (Math.PI/3);
             }
         });
-        checkCircuit();
+        check();
     }
 
-    function checkCircuit() {
-        hexes.forEach(h => h.lit = false);
-        let source = getHex(0, 0); source.lit = true;
-        let queue = [source]; let litCount = 0;
-        let total = hexes.filter(h => h.pipes.some(p => p)).length;
-        while (queue.length > 0) {
-            let curr = queue.shift(); litCount++;
-            DIRS.forEach((d, i) => {
-                let n = getHex(curr.q + d.q, curr.r + d.r);
-                if (n && !n.lit) {
-                    if (curr.hasPipe(i) && n.hasPipe((i + 3) % 6)) {
-                        n.lit = true; queue.push(n);
+    function check() {
+        hexes.forEach(h=>h.lit=false);
+        let src=getHex(0,0); src.lit=true;
+        let q=[src], cnt=0;
+        let total = hexes.filter(h=>h.pipes.some(p=>p)).length;
+
+        while(q.length>0){
+            let c=q.shift(); cnt++;
+            DIRS.forEach((d,i)=>{
+                let n=getHex(c.q+d.q, c.r+d.r);
+                if(n && !n.lit){
+                    if(c.hasPipe(i) && n.hasPipe((i+3)%6)){
+                        n.lit=true; q.push(n);
                     }
                 }
             });
         }
-        if (litCount >= total) levelWin();
+        if(cnt>=total) complete();
     }
 
-    function levelWin() {
+    function complete() {
         if(isComplete) return;
-        isComplete = true; isGameRunning = false;
-        audioSys.sfxWin();
-        const timeTaken = (Date.now() - startTime) / 1000;
-        const baseScore = 1000 * level;
-        const timeBonus = Math.max(0, Math.floor(5000 / (timeTaken + 1)));
-        score += baseScore + timeBonus;
+        isComplete=true; isRunning=false;
+        audio.sfxWin();
+        fxText.innerText = "LEVEL UP";
+        fxText.classList.add('animate');
+        shockwaves.push({r:0, op:1, w:30});
+
+        const dt = (Date.now()-startTime)/1000;
+        const base = 2000 * level;
+        const bTime = Math.max(0, Math.floor(10000/(dt+1)));
+        const bMove = Math.max(0, Math.floor(5000*(hexes.length/(moves+1))));
+        score += base+bTime+bMove;
+
+        uiLvl.innerText = level;
         uiScore.innerText = score.toLocaleString();
+
+        document.getElementById('msg-main').innerText = "CIRCUIT SYNCED";
+        document.getElementById('msg-sub').innerText = `LEVEL ${level} COMPLETE`;
+        document.getElementById('result-stats').style.display='block';
+        document.getElementById('res-time').innerText = `+${bTime}`;
+        document.getElementById('res-moves').innerText = `+${bMove}`;
+        document.getElementById('res-total').innerText = score.toLocaleString();
         
-        msgTitle.innerText = "SYNC COMPLETE";
-        statsContent.innerHTML = `
-            LEVEL ${level} CLEARED<br>
-            TIME: ${timeTaken.toFixed(1)}s <span style="color:#0f0;">(+${timeBonus})</span><br>
-            MOVES: ${moves}<br>
-            <div class="mega-score-label">TOTAL SCORE</div>
-            <span class="mega-score">${score.toLocaleString()}</span>
-        `;
-        actionBtn.innerText = "NEXT LEVEL";
-        setTimeout(() => overlay.classList.remove('hidden'), 500);
-        for(let i=0; i<150; i++) particles.push({x: width/2, y: height/2, vx: (Math.random()-0.5)*30, vy: (Math.random()-0.5)*30, life: 1.0, color: '#00ffff'});
+        btnAction.innerText = "NEXT LAYER";
+        
+        // クリア演出後にオーバーレイを表示
+        setTimeout(()=> overlay.classList.add('visible'), 1500);
+        
+        for(let i=0; i<100; i++){
+            particles.push({
+                x: width/2, y: height/2,
+                vx:(Math.random()-.5)*40, vy:(Math.random()-.5)*40,
+                life:1, c:'#0ff'
+            });
+        }
     }
 
-    function nextLevel() {
-        if (!isGameRunning && level > 0 && !isComplete) generateLevel();
-        else { level++; uiLevel.innerText = level; generateLevel(); }
+    function next() {
+        if(!isRunning && level>0 && !isComplete) genLevel(); 
+        else { level++; uiLvl.innerText=level; genLevel(); }
     }
 
-    function resize(forceUpdate = false) {
-        width = window.innerWidth; height = window.innerHeight;
-        dpr = window.devicePixelRatio || 1;
-        canvas.width = width * dpr; canvas.height = height * dpr;
-        ctx.scale(dpr, dpr);
+    function resize(upd=false) {
+        width=window.innerWidth; height=window.innerHeight;
+        dpr=window.devicePixelRatio||1;
+        canvas.width=width*dpr; canvas.height=height*dpr;
+        ctx.scale(dpr,dpr);
         
-        const logicalW = (GRID_RADIUS * 2 + 1) * 1.5 + 2;
-        const logicalH = (GRID_RADIUS * 2 + 1) * SQRT3 + 2;
-        const uiPaddingY = 160;
-        const scaleW = (width * 0.95) / logicalW;
-        const scaleH = ((height - uiPaddingY) * 0.95) / logicalH;
-        HEX_SIZE = Math.floor(Math.min(scaleW, scaleH));
+        const lw = (RADIUS*2+1)*1.5+2; 
+        const lh = (RADIUS*2+1)*SQRT3+2;
+        const sw = (width*0.95)/lw;
+        const sh = ((height-180)*0.95)/lh;
+        HEX_SIZE = Math.floor(Math.min(sw,sh));
         HEX_SIZE = Math.max(HEX_SIZE, 28);
-        hexes.forEach(h => h.calcPos());
+        
+        if(upd) hexes.forEach(h=>h.calcPos());
     }
 
     function loop() {
-        ctx.fillStyle = '#05070a'; ctx.fillRect(0, 0, width, height);
-        const ox = width / 2; const oy = height / 2 + 15;
-        hexes.forEach(h => { h.update(); h.draw(ctx, ox, oy); });
-        for(let i=particles.length-1; i>=0; i--) {
-            let p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.02;
-            if(p.life <= 0) particles.splice(i,1);
-            else { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill(); }
+        ctx.fillStyle='#05070a'; ctx.fillRect(0,0,width,height);
+        const ox=width/2, oy=height/2 + 20;
+
+        for(let i=shockwaves.length-1; i>=0; i--){
+            let s=shockwaves[i];
+            s.r+=15; s.op-=0.04;
+            if(s.op<=0) shockwaves.splice(i,1);
+            else {
+                ctx.beginPath(); ctx.arc(ox,oy,s.r,0,Math.PI*2);
+                ctx.strokeStyle=`rgba(0,255,255,${s.op})`;
+                ctx.lineWidth=s.w; ctx.stroke();
+            }
         }
-        ctx.globalAlpha = 1.0;
+
+        hexes.forEach(h=>{ h.update(); h.draw(ctx,ox,oy); });
+
+        for(let i=particles.length-1; i>=0; i--){
+            let p=particles[i];
+            p.x+=p.vx; p.y+=p.vy; p.life-=0.03;
+            if(p.life<=0) particles.splice(i,1);
+            else {
+                ctx.globalAlpha=p.life; ctx.fillStyle=p.c;
+                ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill();
+            }
+        }
+        ctx.globalAlpha=1;
         requestAnimationFrame(loop);
     }
 
-    const handleInput = (x, y) => {
-        if (!isGameRunning || isComplete) return;
-        const ox = width/2; const oy = height/2 + 15;
-        let closest = null; let minD = HEX_SIZE * 0.9; 
-        hexes.forEach(h => {
-            const d = Math.sqrt((x-(h.x+ox))**2 + (y-(h.y+oy))**2);
-            if (d < minD) closest = h;
+    const input=(x,y)=>{
+        if(!isRunning||isComplete) return;
+        const ox=width/2, oy=height/2+20;
+        let c=null, md=HEX_SIZE*0.9;
+        hexes.forEach(h=>{
+            const d=Math.sqrt((x-(h.x+ox))**2+(y-(h.y+oy))**2);
+            if(d<md) c=h;
         });
-        if (closest) closest.rotate();
+        if(c) c.rotate();
     };
 
-    canvas.addEventListener('pointerdown', e => handleInput(e.clientX, e.clientY));
-    actionBtn.addEventListener('click', () => {
-        audioSys.init();
-        if (level === 1 && !isGameRunning) generateLevel(); else nextLevel();
+    canvas.addEventListener('pointerdown', e=>input(e.clientX, e.clientY));
+    
+    btnAction.addEventListener('click', ()=>{ 
+        audio.init(); 
+        next(); 
     });
-    window.addEventListener('resize', () => resize());
+    
+    window.addEventListener('resize', ()=>resize(true));
+    
     resize(); loop();
 
 </script>
